@@ -34,6 +34,22 @@ Nothing here is a random light show. Every payout is driven by a model tuned to 
 
 The model was verified two independent ways: **exact enumeration of all 22³ = 10,648 paylines**, and a **1,000,000-spin Monte-Carlo** simulation (both land at ≈ 90%). It follows honest, compliance-minded principles: **independent RNG per spin, fixed reel strips, and near-misses that are real symbol positions** — nothing is faked after the spin resolves.
 
+## The C++ math engine
+
+The numbers above come from [`math/slot_math.cpp`](math/slot_math.cpp) — a single-file, dependency-free **C++17** program that computes the full game math:
+
+1. **Base game by exact enumeration** of all 22³ = 10,648 payline outcomes → RTP, hit frequency, EV per spin, and the full win distribution (per-symbol probability and RTP contribution).
+2. **Near-miss rates** by enumeration — including the engineered Crown-Crown-watch-reel-3 case (~4× the symmetric baseline).
+3. **Bonus analytically** — E[bonus] = E[A]·E[B] for the independent double-wheel, P(GRAND), and bonus RTP via renewal-reward on the collection meter (expected stars per spin → expected spins to fill).
+4. **Full-session Monte-Carlo** (line wins + star collection + bonus triggers) at 1,000 and 1,000,000 spins → realized total RTP, bonus frequency, longest dry spell.
+
+Build & run:
+
+```
+g++ -O2 -std=c++17 math/slot_math.cpp -o slot_math && ./slot_math   # or MSVC:
+cl /EHsc /O2 /std:c++17 /nologo math\slot_math.cpp
+```
+
 ## Design highlights
 
 - **Collection-meter bonus** — ⭐ drop even on losing spins, so progress toward the bonus is always visible (a *goal-gradient* chase that carries the player across dry streaks).
@@ -46,6 +62,7 @@ The model was verified two independent ways: **exact enumeration of all 22³ = 1
 ## Tech
 
 - **Vanilla HTML / CSS / JS** in a single file — no framework, no bundler, no dependencies.
+- **C++17 math engine** (`math/slot_math.cpp`) — exact enumeration + analytic bonus EV + Monte-Carlo verification.
 - **Web Audio API** for all sound (oscillators, envelopes, a limiter bus) — synthesized in the browser.
 - Pure **CSS transforms** for the curved-reel perspective, reel spin/stop, and win animations.
 
