@@ -7,6 +7,7 @@ A self-contained, single-file **HTML / CSS / JavaScript** slot-machine demo, bui
 ## ▶️ Play it
 
 - **Local:** open `index.html` in any modern browser — that's it. (Or serve it: `python -m http.server` then visit `http://localhost:8000`.)
+- **Designer tool:** open [`tuner.html`](tuner.html) — an interactive RTP balancing tool (see [RTP Tuner](#rtp-tuner-interactive) below).
 - **Live:** enable GitHub Pages (repo **Settings → Pages →** deploy from `main`, root) and open the published URL.
 
 ## What it is
@@ -49,6 +50,16 @@ Build & run:
 g++ -O2 -std=c++17 math/slot_math.cpp -o slot_math && ./slot_math   # or MSVC:
 cl /EHsc /O2 /std:c++17 /nologo math\slot_math.cpp
 ```
+
+## RTP Tuner (interactive)
+
+[`tuner.html`](tuner.html) is a small design tool for balancing the game. It makes one idea tangible: **RTP is a budget** — `RTP = Σ (probability × payout)`, where the probabilities are fixed by the reel strips and the payouts are what you allocate.
+
+- **Lock 🔒 the Total RTP**, then drag any payout — the *unlocked* payouts automatically rebalance so the RTP stays pinned. Lock the rows you want to protect.
+- **Drag the Total RTP** itself to re-target (say, to 95%) and watch the unlocked payouts scale to meet it.
+- Live readouts for each symbol's RTP contribution, base RTP, **hit frequency** (fixed by the reels, *not* the payouts), and a **volatility index** — so you can *see* the conservation law: at a fixed RTP, bigger top prizes force smaller / rarer wins elsewhere.
+
+It runs on the game's real combination counts (22³ = 10,648 paylines), so every configuration it shows is legitimate.
 
 ## Design highlights
 

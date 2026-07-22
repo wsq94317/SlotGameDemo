@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RETRO QUEST — RTP Tuner</title>
+<style>
+  :root{
+    --bg:#0b0a18; --panel:#151327; --ink:#eef0ff; --dim:#8b8fb0; --line:#2a2450;
+    --gold:#ffd23d; --green:#5bff9b; --red:#ff5d6d; --purple:#b478ff; --cyan:#3ad6e6; --amber:#ff9d3d; --brown:#c9915b;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(circle at 50% -10%,#241a55 0,#120a30 45%,#06040f 100%);
+       color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+       min-height:100vh;padding:28px 16px;display:flex;justify-content:center}
+  .wrap{width:100%;max-width:860px}
+  h1{font-family:"Consolas",monospace;font-size:26px;letter-spacing:1px;margin:0 0 2px;color:var(--gold);
+     text-shadow:0 0 14px #ffb43d55}
+  .sub{color:var(--cyan);font-size:12px;margin:0 0 18px;letter-spacing:.5px}
+  .idea{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;font-size:13.5px;
+        line-height:1.7;color:var(--dim);margin-bottom:20px}
+  .idea b{color:var(--ink)} .idea code{color:var(--gold);font-family:Consolas,monospace}
+
+  /* budget bar */
+  .budget{margin:0 0 22px}
+  .bhead{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--dim);margin-bottom:6px}
+  .track{position:relative;height:34px;background:#080714;border:1px solid var(--line);border-radius:8px;overflow:hidden;display:flex}
+  .track .seg{height:100%;transition:width .12s ease}
+  .target{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--green);box-shadow:0 0 8px var(--green);z-index:3}
+  .target::after{content:"90%";position:absolute;top:-16px;left:-10px;font-size:10px;color:var(--green)}
+
+  /* rows */
+  .rows{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 4px}
+  .row{display:grid;grid-template-columns:150px 1fr 92px 40px;align-items:center;gap:12px;padding:11px 14px;border-bottom:1px solid #ffffff0d}
+  .row:last-child{border-bottom:0}
+  .lab{display:flex;align-items:center;gap:9px;font-size:14px}
+  .lab .em{font-size:22px}
+  .lab small{display:block;color:var(--dim);font-size:10.5px;margin-top:1px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:4px;background:#2a2450;outline:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--gold);
+    border:2px solid #1a1533;cursor:pointer;box-shadow:0 0 8px #ffd23d88}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--gold);border:2px solid #1a1533;cursor:pointer}
+  input[type=range]:disabled{opacity:.4} input[type=range]:disabled::-webkit-slider-thumb{background:var(--dim);box-shadow:none}
+  .val{font-family:Consolas,monospace;text-align:right}
+  .val .v{font-size:16px;font-weight:700} .val .c{display:block;font-size:11px;color:var(--dim)}
+  .lock{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:#0c0a1c;color:var(--dim);
+        font-size:15px;cursor:pointer;transition:.15s}
+  .lock.on{background:#3a2f0a;border-color:var(--gold);color:var(--gold);box-shadow:0 0 10px #ffd23d44}
+
+  /* total */
+  .total{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 18px;
+         display:grid;grid-template-columns:150px 1fr 92px 40px;align-items:center;gap:12px}
+  .total .big{font-family:Consolas,monospace;font-size:26px;font-weight:800;text-align:right}
+  .total .lab{font-size:15px;font-weight:700;color:var(--ink)}
+
+  /* stats */
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .stat{flex:1;min-width:150px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .stat .k{font-size:11px;color:var(--dim);letter-spacing:.4px} .stat .n{font-family:Consolas,monospace;font-size:20px;font-weight:700;margin-top:3px}
+  .warn{color:var(--amber);font-size:12px;min-height:18px;margin-top:10px;text-align:center}
+  .foot{display:flex;justify-content:space-between;align-items:center;margin-top:18px;font-size:12px;color:var(--dim)}
+  button.reset{background:#0c0a1c;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:9px 16px;cursor:pointer;font-size:13px}
+  button.reset:hover{border-color:var(--gold);color:var(--gold)}
+  a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>▚ RETRO QUEST — RTP Tuner ▚</h1>
+  <p class="sub">A slot balancing tool: RTP as a budget you allocate across payouts.</p>
+
+  <div class="idea">
+    <b>How it works.</b> RTP = Σ&nbsp;(<i>probability</i> × <i>payout</i>). Probabilities are fixed by the reel strips
+    (shown per row); payouts are the budget you spend. So: <b>lock 🔒 the Total RTP</b>, then drag any payout — the
+    <b>unlocked</b> rows automatically rebalance to keep RTP pinned. Lock the rows you want to protect; drag Total itself to
+    re-target. Real numbers: this uses RETRO QUEST's actual combination counts (<code>22³ = 10,648</code> paylines).
+  </div>
+
+  <div class="budget">
+    <div class="bhead"><span>RTP budget (base payouts + bonus)</span><span id="budgetLabel"></span></div>
+    <div class="track" id="track"><div class="target" id="targetMark"></div></div>
+  </div>
+
+  <div class="rows" id="rows"></div>
+
+  <div class="total">
+    <div class="lab">Total RTP</div>
+    <input type="range" id="totalSlider" min="0" max="1.2" step="0.002">
+    <div class="big" id="totalVal"></div>
+    <button class="lock" id="totalLock" title="Lock the Total RTP, then drag payouts to rebalance">🔓</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="k">BASE-GAME RTP (line pays)</div><div class="n" id="stBase"></div></div>
+    <div class="stat"><div class="k">HIT FREQUENCY (fixed by reels)</div><div class="n" id="stHit"></div></div>
+    <div class="stat"><div class="k">VOLATILITY INDEX (payout σ)</div><div class="n" id="stVol"></div></div>
+  </div>
+  <div class="warn" id="warn"></div>
+
+  <div class="foot">
+    <span>Conservation: at a fixed RTP, bigger top prizes ⟺ smaller/rarer everything else.</span>
+    <button class="reset" id="reset">Reset to shipped model</button>
+  </div>
+</div>
+
+<script>
+const TOTAL_COMBOS = 10648;                    // 22^3 paylines
+// items: base paying symbols (weight = combos/10648, value = payout ×) + the bonus (weight 1, value = its RTP fraction)
+const DEFAULTS = [
+  {key:'crown', name:'Crown',  em:'👑', combos:48,  pay:40, color:'var(--gold)'},
+  {key:'box',   name:'Chest',  em:'📦', combos:56,  pay:15, color:'var(--amber)'},
+  {key:'potion',name:'Potion', em:'🧪', combos:208, pay:10, color:'var(--purple)'},
+  {key:'bag',   name:'Bag',    em:'💰', combos:640, pay:3,  color:'var(--brown)'},
+];
+const BONUS_DEFAULT = 0.264375, MAXPAY = 100, MAXBONUS = 0.60, TARGET = 0.90;
+let items, totalLocked = false, lockedTotal = 0;
+
+function build(){
+  items = DEFAULTS.map(d => ({...d, weight:d.combos/TOTAL_COMBOS, value:d.pay, locked:false, isBonus:false}));
+  items.push({key:'bonus', name:'Bonus', em:'🎡', color:'var(--cyan)', weight:1, value:BONUS_DEFAULT, locked:false, isBonus:true,
+              combos:null});
+}
+const contrib = it => it.weight * it.value;               // RTP fraction this item contributes
+const totalRTP = () => items.reduce((s,it)=>s+contrib(it),0);
+const itemMax  = it => it.isBonus ? MAXBONUS : MAXPAY;
+const clampVal = (it,v) => it.value = Math.max(0, Math.min(itemMax(it), v));
+
+// drag one item to newVal; if Total is locked, rebalance the other UNLOCKED items to hold RTP
+function dragItem(idx, newVal){
+  const it = items[idx];
+  if(!totalLocked){ clampVal(it, newVal); return; }
+  const R = lockedTotal;
+  const lockedC = items.filter((x,i)=> x.locked && i!==idx).reduce((s,x)=>s+contrib(x),0);
+  const others  = items.filter((x,i)=> !x.locked && i!==idx);
+  // cap the dragged item so the others (which bottom out at 0) can still hold R
+  clampVal(it, Math.min(newVal, Math.max(0, R - lockedC) / it.weight));
+  let need = R - lockedC - contrib(it);                    // budget left for the others (>=0)
+  const cur = others.reduce((s,x)=>s+contrib(x),0);
+  for(const x of others){
+    const share = cur > 1e-9 ? contrib(x)/cur : 1/(others.length||1);
+    clampVal(x, (need*share) / x.weight);
+  }
+}
+// drag Total itself (only when unlocked): scale unlocked items to hit the new target
+function dragTotal(T){
+  if(totalLocked) return;
+  const lockedC = items.filter(x=>x.locked).reduce((s,x)=>s+contrib(x),0);
+  const unlocked = items.filter(x=>!x.locked);
+  if(!unlocked.length) return;
+  let need = Math.max(0, T - lockedC);
+  const cur = unlocked.reduce((s,x)=>s+contrib(x),0);
+  for(const x of unlocked){
+    const share = cur > 1e-9 ? contrib(x)/cur : 1/unlocked.length;
+    clampVal(x, (need*share) / x.weight);
+  }
+}
+function volatility(){                                     // base-game payout std-dev (changes with payouts)
+  let EX=0, EX2=0;
+  for(const it of items){ if(it.isBonus) continue; EX += it.weight*it.value; EX2 += it.weight*it.value*it.value; }
+  return Math.sqrt(Math.max(0, EX2 - EX*EX));
+}
+const pct = x => (x*100).toFixed(2) + '%';
+
+// ---------- render ----------
+const rowsEl = document.getElementById('rows'), trackEl = document.getElementById('track');
+function renderRows(){
+  rowsEl.innerHTML = '';
+  items.forEach((it,i)=>{
+    const isB = it.isBonus;
+    const row = document.createElement('div'); row.className='row';
+    const meta = isB ? 'triggered by the meter' : `${it.combos} combos · P=${pct(it.combos/TOTAL_COMBOS)}`;
+    row.innerHTML =
+      `<div class="lab"><span class="em">${it.em}</span><div>${it.name}<small>${meta}</small></div></div>`+
+      `<input type="range" min="0" max="${isB?MAXBONUS:MAXPAY}" step="${isB?0.002:0.5}">`+
+      `<div class="val"><span class="v"></span><span class="c"></span></div>`+
+      `<button class="lock" title="Lock this value">🔓</button>`;
+    const sl = row.querySelector('input'), lk = row.querySelector('.lock');
+    sl.addEventListener('input', ()=>{ dragItem(i, parseFloat(sl.value)); render(); });
+    lk.addEventListener('click', ()=>{ it.locked=!it.locked; render(); });
+    it._sl=sl; it._lk=lk; it._v=row.querySelector('.v'); it._c=row.querySelector('.c');
+    rowsEl.appendChild(row);
+  });
+}
+function render(){
+  const T = totalRTP();
+  // rows
+  items.forEach(it=>{
+    it._sl.value = it.value; it._sl.disabled = totalLocked && it.locked;
+    it._v.textContent = it.isBonus ? pct(it.value) : it.value.toFixed(1)+'×';
+    it._c.textContent = 'RTP '+pct(contrib(it));
+    it._lk.textContent = it.locked ? '🔒' : '🔓'; it._lk.classList.toggle('on', it.locked);
+  });
+  // budget bar (track spans 0..1.2 RTP; target line at 0.90)
+  [...trackEl.querySelectorAll('.seg')].forEach(s=>s.remove());
+  items.forEach(it=>{
+    const seg=document.createElement('div'); seg.className='seg';
+    seg.style.width=(contrib(it)/1.2*100)+'%'; seg.style.background=it.color; trackEl.appendChild(seg);
+  });
+  document.getElementById('targetMark').style.left=(TARGET/1.2*100)+'%';
+  document.getElementById('budgetLabel').textContent = 'Total '+pct(T);
+  // total
+  const ts=document.getElementById('totalSlider'); ts.value=T; ts.disabled=totalLocked;
+  const tv=document.getElementById('totalVal'); tv.textContent=pct(T);
+  const off=Math.abs(T-TARGET);
+  tv.style.color = off<0.02 ? 'var(--green)' : off<0.05 ? 'var(--gold)' : 'var(--red)';
+  const tl=document.getElementById('totalLock'); tl.textContent=totalLocked?'🔒':'🔓'; tl.classList.toggle('on',totalLocked);
+  // stats
+  const base=items.filter(x=>!x.isBonus).reduce((s,x)=>s+contrib(x),0);
+  document.getElementById('stBase').textContent=pct(base);
+  document.getElementById('stBase').style.color='var(--ink)';
+  document.getElementById('stHit').textContent=pct(952/TOTAL_COMBOS);   // constant: 8.94%
+  document.getElementById('stVol').textContent=volatility().toFixed(2);
+  // feasibility note
+  const w=document.getElementById('warn');
+  if(totalLocked && Math.abs(T-lockedTotal)>0.005)
+    w.textContent='⚠ Hit a floor/ceiling — can\'t hold '+pct(lockedTotal)+' with the current locks. Actual: '+pct(T)+'.';
+  else w.textContent='';
+}
+// total slider + lock
+document.getElementById('totalSlider').addEventListener('input',e=>{ dragTotal(parseFloat(e.target.value)); render(); });
+document.getElementById('totalLock').addEventListener('click',()=>{ totalLocked=!totalLocked; lockedTotal=totalRTP(); render(); });
+document.getElementById('reset').addEventListener('click',()=>{ build(); totalLocked=false; renderRows(); render(); });
+
+build(); renderRows(); render();
+</script>
+</body>
+</html>
